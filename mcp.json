@@ -14,24 +14,17 @@
               "mode": "cimd"
             },
             "baseScopes": [],
-            "scopesSupported": [
-              "prilog:fix",
+            "defaultScopes": [
+              "offline_access",
+              "prilog:read",
               "prilog:ingest",
               "prilog:issues",
-              "prilog:pr",
-              "prilog:read",
-              "prilog:scan"
+              "prilog:scan",
+              "prilog:fix",
+              "prilog:pr"
             ],
-            "revocationUrl": "https://auth.prilog.ai/api/auth/oauth2/revoke",
             "resource": "https://prilog.ai/api/mcp",
-            "tokenEndpointAuthMethodsSupported": [
-              "client_secret_basic",
-              "client_secret_post",
-              "none",
-              "private_key_jwt"
-            ],
             "authorizationServerBase": "https://auth.prilog.ai",
-            "authorizationResponseIssParameterSupported": true,
             "oidcEnabled": false
           }
         }

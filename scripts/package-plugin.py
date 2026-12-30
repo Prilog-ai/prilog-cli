@@ -95,13 +95,29 @@ def check_claude_directory(files):
     for path, content in files.items():
         assert (CLAUDE_ROOT / path).read_bytes() == content, f'Regenerate plugins/prilog/{path}'
 
+def single_openai_server(mcp):
+    servers = mcp.get('mcpServers') if isinstance(mcp, dict) else None
+    if not isinstance(servers, dict) or set(servers) != {'prilog'} or not isinstance(servers['prilog'], dict):
+        raise ValueError('Plugin-level review cases require exactly one MCP server named prilog')
+    return servers['prilog']
+
+def check_openai_zip(target, package):
+    # Read the emitted files. Duplicate entries can give different readers different manifests.
+    with zipfile.ZipFile(target) as archive:
+        if sorted(archive.namelist()) != sorted(package):
+            raise ValueError('Unexpected, missing or duplicate OpenAI ZIP entries')
+        single_openai_server(json.loads(archive.read('mcp.json')))
+        for name in ('mcp.json', 'plugin.json'):
+            if archive.read(name) != package[name]:
+                raise ValueError(f'Packaged {name} differs from validated inputs. Rebuild the OpenAI ZIP.')
+
 def validate(manifest, mcp):
     from jsonschema import Draft202012Validator
     # OpenAI requires a per-server extension that the portable 1.0.0 schema
     # doesn't define. Validate it separately, then check the portable fields.
-    server = mcp['mcpServers']['prilog'].copy()
-    # Staging replaces the entire live configuration, including optional settings.
-    # Keep an independent expected value so a partial upload fails before packaging.
+    server = single_openai_server(mcp).copy()
+    # Pin the documented upload fields. Discovery metadata and requested scopes
+    # have different names and meanings in the OpenAI OAuth configuration.
     issuer = 'https://auth.prilog.ai'
     oauth = issuer + '/api/auth/oauth2/'
     expected_auth = {
@@ -110,16 +126,12 @@ def validate(manifest, mcp):
         'tokenUrl': oauth + 'token',
         'client': {'mode': 'cimd'},
         'baseScopes': [],
-        'scopesSupported': [
-            'prilog:fix', 'prilog:ingest', 'prilog:issues', 'prilog:pr', 'prilog:read', 'prilog:scan',
+        'defaultScopes': [
+            'offline_access', 'prilog:read', 'prilog:ingest', 'prilog:issues',
+            'prilog:scan', 'prilog:fix', 'prilog:pr',
         ],
-        'revocationUrl': oauth + 'revoke',
         'resource': 'https://prilog.ai/api/mcp',
-        'tokenEndpointAuthMethodsSupported': [
-            'client_secret_basic', 'client_secret_post', 'none', 'private_key_jwt',
-        ],
         'authorizationServerBase': issuer,
-        'authorizationResponseIssParameterSupported': True,
         'oidcEnabled': False,
     }
     extensions = server.pop('extensions', None)
@@ -163,6 +175,9 @@ def main():
     packages = {}
     if args.platform in ('all', 'openai'):
         packages['openai'] = openai_files(manifest, mcp, files)
+        target = args.output / f"prilog-openai-{manifest['version']}.zip"
+        if args.check and target.exists():
+            check_openai_zip(target, packages['openai'])
     if args.platform == 'openai':
         if args.check:
             print('OpenAI plugin schemas, square icons, skill resources, and review cases validated')
@@ -200,6 +215,8 @@ def write_packages(output, version, packages):
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o100644 << 16
                 archive.writestr(info, data)
+        if platform == 'openai':
+            check_openai_zip(target, package)
         print(target)
 
 if __name__ == '__main__':

@@ -172,8 +172,8 @@ ChatGPT and Codex share one OpenAI directory submission. Build the portable
 OpenAI ZIP without regenerating a Claude package that is already under review:
 
 ```sh
-python scripts/package-plugin.py --platform openai --check
 python scripts/package-plugin.py --platform openai
+python scripts/package-plugin.py --platform openai --check
 ```
 
 Upload `dist/plugin/prilog-openai-0.1.4.zip` to the [existing listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad93adb895081919ab416fa0f979a65) through
@@ -206,11 +206,17 @@ Complete the following in the OpenAI dashboard before submitting:
   Update the recording if necessary.
   Reviewer credentials stay outside the package.
 
-OpenAI clears omitted settings when staging an update. Preserve the full
-`mcpServers.prilog.extensions["com.openai"].auth` object in every upload.
-Keep `client` as `{"mode":"cimd"}` and `baseScopes` as `[]`. ChatGPT includes
-`offline_access` in the authorization request. The six Prilog scopes in `scopesSupported` include
-`prilog:scan`. Do not add a DCR registration URL.
+Staging does not carry over omitted settings. Preserve the documented
+`mcpServers.prilog.extensions["com.openai"].auth` fields in every upload.
+Keep `client` as `{"mode":"cimd"}` and `baseScopes` as `[]`. Use `defaultScopes`
+for the seven requested scopes, including `offline_access` and `prilog:scan`.
+Do not add a DCR registration URL.
+
+The [OAuth configuration reference](https://developers.openai.com/plugins/build/plugins#oauth-configuration-reference)
+does not list `scopesSupported`, `revocationUrl`, `tokenEndpointAuthMethodsSupported`
+or `authorizationResponseIssParameterSupported` as ZIP inputs. Prilog publishes
+their equivalents through OAuth discovery. Verify those values in the staging
+preview before going live. Do not assume the dashboard repopulates them.
 
 Compare the staging preview with the live settings before publishing. Check
 [ChatGPT client metadata](https://chatgpt.com/oauth/client.json) and
@@ -219,7 +225,9 @@ for CIMD support and compatible token authentication methods. The portable
 1.0.0 schema disallows extra server keys, so the packager checks the full
 OpenAI extension separately before validating the remaining portable fields.
 
-The `--platform openai` checks validate the OpenAI sources and archive inputs.
+The packager reopens each OpenAI ZIP and checks for exactly one server named
+`prilog` and matching validated manifests. The `--platform openai --check`
+checks cover the sources and the current version's ZIP when present.
 They do not validate the existing Claude submission directory or prove that
 live OAuth, analysis, or publication workflows passed review.
 
