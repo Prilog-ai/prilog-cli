@@ -1,6 +1,6 @@
 {
   "name": "prilog",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Scan a connected repository for functional bugs, investigate errors, import public GitHub issues, retry held fixes and review pull or merge requests.",
   "author": {
     "name": "Prilog",

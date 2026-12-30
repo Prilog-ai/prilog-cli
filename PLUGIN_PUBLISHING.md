@@ -5,6 +5,15 @@
 - [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6ad93adb895081919ab416fa0f979a65)
 - [Claude plugin](https://claude.ai/plugins/id/00cce0c4-54a2-402d-9fc2-151217642360%40anthropic-plugin-directory) · [Claude plugin source](https://github.com/Prilog-ai/prilog-cli/tree/main/plugins/prilog)
 
+## Release 0.1.6 for Claude
+
+Both Claude manifests retain `./.claude-plugin/icon.png`, now a metadata-free
+512 × 512 RGB PNG with the Prilog mark enlarged to about 82% of the canvas
+height on a white background. The icon and four directory link fields are
+documented directory listing fields and remain unchanged. Upload the same
+image through Listing → Icon → Replace to update the existing directory listing.
+ChatGPT stays at 0.1.4.
+
 ## Release 0.1.5 for Claude
 
 Both Claude manifests point to `./.claude-plugin/icon.png`, a metadata-free
@@ -250,8 +259,8 @@ live OAuth, analysis, or publication workflows passed review.
 ### Claude submission
 
 Update the existing directory entry `00cce0c4-54a2-402d-9fc2-151217642360`
-with v0.1.5 after the reviewed files are on remote main. The comparison ZIP is
-`dist/plugin/prilog-claude-0.1.5.zip`. Recheck scan coverage and the icon finding
+with v0.1.6 after the reviewed files are on remote main. The comparison ZIP is
+`dist/plugin/prilog-claude-0.1.6.zip`. Recheck scan coverage and the icon finding
 in the portal. Local validation cannot establish directory approval.
 
 Claude: use the directory submission portal with repository
