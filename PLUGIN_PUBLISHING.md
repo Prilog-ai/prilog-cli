@@ -1,5 +1,10 @@
 # Prilog plugin release and review
 
+## Public listings
+
+- [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6ad93adb895081919ab416fa0f979a65)
+- [Claude plugin](https://claude.ai/plugins/id/00cce0c4-54a2-402d-9fc2-151217642360%40anthropic-plugin-directory) · [Claude plugin source](https://github.com/Prilog-ai/prilog-cli/tree/main/plugins/prilog)
+
 ## Release 0.1.4 for ChatGPT and Claude
 
 Deploy the API, identity service, translated consent page, application worker

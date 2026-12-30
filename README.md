@@ -218,7 +218,9 @@ The CLI is intentionally stdlib-only. The source is split around user-facing com
 
 ## Agent plugin and automation
 
-See the [ChatGPT and Claude plugin guide](PLUGIN_PUBLISHING.md).
+Install the [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6ad93adb895081919ab416fa0f979a65) or the [Claude plugin](https://claude.ai/plugins/id/00cce0c4-54a2-402d-9fc2-151217642360%40anthropic-plugin-directory).
+For setup, see [Use Prilog in ChatGPT](https://prilog.ai/docs/chatgpt/) or [Use Prilog in Claude](https://prilog.ai/docs/claude/).
+
 Both plugins support `find_bugs` in 0.1.4. Reconnect to grant `prilog:scan`
 for the selected project. See the [plugin release notes](scripts/plugin-readme.md).
 Both hosted plugins use OAuth only. Service tokens are for the private CLI.
@@ -231,6 +233,7 @@ For local automation, put `--json` and `--project-id <uuid>` before the command.
 a structured response without interactive authentication. For browser accounts, run `prilog login` first.
 `PRILOG_CONFIG_DIR` can isolate login configuration in an absolute directory.
 
+See the [plugin publishing guide](PLUGIN_PUBLISHING.md) for release instructions.
 Build and validate the release archives in a Python environment with
 `jsonschema==4.26.0` installed:
 
