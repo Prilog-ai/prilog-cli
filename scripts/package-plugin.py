@@ -17,9 +17,12 @@ def load(path):
 def claude_files(manifest, mcp):
     interface = manifest['extensions']['com.openai']['interface']
     metadata = {key: manifest[key] for key in ('name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords')}
+    # Claude and OpenAI releases can advance independently.
+    version = load(ROOT / '.claude-plugin/plugin.json')['version']
+    assert re.fullmatch(r'\d+\.\d+\.\d+', version), 'Invalid Claude plugin version'
     metadata.update({
-        # Claude's listing uses the wordmark; OpenAI requires a square icon.
-        'icon': './assets/logo.png',
+        'version': version,
+        'icon': './.claude-plugin/icon.png',
         'documentationUrl': 'https://github.com/Prilog-ai/prilog-cli#agent-plugin-and-automation',
         'supportUrl': interface['supportURL'],
         'privacyPolicyUrl': interface['privacyPolicyURL'],
@@ -40,10 +43,14 @@ def shared_files():
         'README.md': (ROOT / 'scripts/plugin-readme.md').read_bytes(),
     }
 
-def check_listing_png(path):
+def check_listing_png(path, *, claude_icon=False):
     data = path.read_bytes()
     assert len(data) <= 64 * 1024 and data.startswith(b'\x89PNG\r\n\x1a\n'), path
     assert not re.search(rb'curl|wget|\|\s*(?:ba)?sh', data, re.I), f'Re-export {path}'
+    if claude_icon:
+        assert not re.search(rb'#!|/bin/(?:ba)?sh|\b(?:ba)?sh\s+-c', data, re.I), f'Re-export {path}'
+        width, height = struct.unpack_from('>II', data, 16)
+        assert width == height and 512 <= width <= 2048, f'{path} must be square, 512 to 2048 pixels'
     offset = 8
     chunks = []
     while offset < len(data):
@@ -170,7 +177,6 @@ def main():
     args = parser.parse_args()
     manifest, mcp = load(ROOT / 'plugin.json'), load(ROOT / 'mcp.json')
     validate(manifest, mcp)
-    generated = claude_files(manifest, mcp)
     files = shared_files()
     packages = {}
     if args.platform in ('all', 'openai'):
@@ -182,10 +188,12 @@ def main():
         if args.check:
             print('OpenAI plugin schemas, square icons, skill resources, and review cases validated')
         else:
-            write_packages(args.output, manifest['version'], packages)
+            write_packages(args.output, packages)
         return
+    generated = claude_files(manifest, mcp)
     claude_package = files | {path: encode(value) for path, value in generated.items()}
     icon = generated['.claude-plugin/plugin.json']['icon'].removeprefix('./')
+    check_listing_png(ROOT / icon, claude_icon=True)
     claude_package[icon] = (ROOT / icon).read_bytes()
     if args.check:
         for path, content in generated.items():
@@ -203,11 +211,13 @@ def main():
         target.write_bytes(content)
     check_claude_directory(claude_package)
     packages['claude'] = claude_package
-    write_packages(args.output, manifest['version'], packages)
+    write_packages(args.output, packages)
 
-def write_packages(output, version, packages):
+def write_packages(output, packages):
     output.mkdir(parents=True, exist_ok=True)
     for platform, package in packages.items():
+        manifest_path = 'plugin.json' if platform == 'openai' else '.claude-plugin/plugin.json'
+        version = json.loads(package[manifest_path])['version']
         target = output / f'prilog-{platform}-{version}.zip'
         with zipfile.ZipFile(target, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             for path, data in sorted(package.items()):

@@ -1,6 +1,6 @@
 {
   "name": "prilog",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Scan a connected repository for functional bugs, investigate errors, import public GitHub issues, retry held fixes and review pull or merge requests.",
   "author": {
     "name": "Prilog",
@@ -19,7 +19,7 @@
     "merge-requests",
     "codebase-scan"
   ],
-  "icon": "./assets/logo.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/Prilog-ai/prilog-cli#agent-plugin-and-automation",
   "supportUrl": "https://prilog.ai",
   "privacyPolicyUrl": "https://prilog.ai/privacy-policy/",

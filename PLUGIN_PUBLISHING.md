@@ -5,6 +5,14 @@
 - [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6ad93adb895081919ab416fa0f979a65)
 - [Claude plugin](https://claude.ai/plugins/id/00cce0c4-54a2-402d-9fc2-151217642360%40anthropic-plugin-directory) · [Claude plugin source](https://github.com/Prilog-ai/prilog-cli/tree/main/plugins/prilog)
 
+## Release 0.1.5 for Claude
+
+Both Claude manifests point to `./.claude-plugin/icon.png`, a metadata-free
+512 × 512 PNG of the Prilog mark. The four directory links are unchanged.
+Claude Code's validator warns that the directory may keep the icon from
+the first save or submission. Check the existing listing separately.
+ChatGPT stays at 0.1.4.
+
 ## Release 0.1.4 for ChatGPT and Claude
 
 Deploy the API, identity service, translated consent page, application worker
@@ -160,8 +168,11 @@ source, installer, release tooling, or test fixtures. `--check` rejects stale
 content, symlinks, and unexpected files in this directory. Claude listing fields,
 including the privacy policy URL, are generated from the shared metadata.
 Edit `scripts/plugin-readme.md` to change the README and release notes in both ZIPs.
-Do not submit app-reference files or lifecycle hooks. Update `plugin.json`'s
-version when changing skills, metadata, or package resources, then regenerate.
+Do not submit app-reference files or lifecycle hooks. Bump the version in
+`plugin.json` for OpenAI and in `.claude-plugin/plugin.json` for Claude.
+Regenerate each affected package. The Claude build preserves its version,
+generates the other manifest fields and copies `.claude-plugin/icon.png`
+into the submission directory and ZIP.
 
 ## Submit and monitor
 
@@ -239,8 +250,8 @@ live OAuth, analysis, or publication workflows passed review.
 ### Claude submission
 
 Update the existing directory entry `00cce0c4-54a2-402d-9fc2-151217642360`
-with v0.1.4 after the reviewed files are on remote main. The comparison ZIP is
-`dist/plugin/prilog-claude-0.1.4.zip`. Recheck scan coverage and the logo finding
+with v0.1.5 after the reviewed files are on remote main. The comparison ZIP is
+`dist/plugin/prilog-claude-0.1.5.zip`. Recheck scan coverage and the icon finding
 in the portal. Local validation cannot establish directory approval.
 
 Claude: use the directory submission portal with repository
