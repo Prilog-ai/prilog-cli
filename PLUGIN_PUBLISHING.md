@@ -11,7 +11,7 @@ For new installations follow the full deployment checklist below.
 - OpenAI 0.1.2 and 0.1.3 archives differ in version, demo recording and CLI pause
   guidance. The original upload version is unconfirmed. The 0.1.3 archive
   includes the later pause guidance absent from commit `99ba868`. Version 0.1.4
-  declares the existing OAuth dynamic registration endpoints, adds release
+  preserves the live CIMD settings, adds the scan scope, includes release
   notes and exercises a held retry in the review cases.
 - Claude 0.1.3 also mentioned the pause only in the CLI reference. Version
   0.1.4 restores the compact listing wordmark from `2b01fad` without metadata,
@@ -191,8 +191,8 @@ Complete the following in the OpenAI dashboard before submitting:
   for Anthropic does not verify the OpenAI submission.
 - Connect `https://prilog.ai/api/mcp` using OAuth discovery, authorize the review
   project, and resolve the metadata, skill, and tool scan findings. The identity
-  server advertises dynamic client registration and PKCE S256; do not include
-  client secrets or bearer tokens in the archive.
+  server supports CIMD and PKCE S256. Keep client secrets and bearer tokens
+  out of the archive.
 - Supply a dedicated demo account with sample data through private Review
   details. OpenAI requires access without email/SMS codes, MFA approval, magic
   links, or private-network setup. Prilog's current identity configuration has
@@ -206,12 +206,18 @@ Complete the following in the OpenAI dashboard before submitting:
   Update the recording if necessary.
   Reviewer credentials stay outside the package.
 
-The OpenAI submission format requires the server's `extensions.com.openai.auth`
-object. The portable 1.0.0 schema disallows extra server keys, so the packager
-checks the exact OAuth extension separately and validates the remaining
-portable config against the unchanged schema. Rescan hosted tools after
-deployment. If the dashboard detects an authentication change, compare the
-existing client mode and stage the MCP update separately before publishing.
+OpenAI clears omitted settings when staging an update. Preserve the full
+`mcpServers.prilog.extensions["com.openai"].auth` object in every upload.
+Keep `client` as `{"mode":"cimd"}` and `baseScopes` as `[]`. ChatGPT includes
+`offline_access` in the authorization request. The six Prilog scopes in `scopesSupported` include
+`prilog:scan`. Do not add a DCR registration URL.
+
+Compare the staging preview with the live settings before publishing. Check
+[ChatGPT client metadata](https://chatgpt.com/oauth/client.json) and
+[Prilog OAuth discovery](https://auth.prilog.ai/.well-known/oauth-authorization-server)
+for CIMD support and compatible token authentication methods. The portable
+1.0.0 schema disallows extra server keys, so the packager checks the full
+OpenAI extension separately before validating the remaining portable fields.
 
 The `--platform openai` checks validate the OpenAI sources and archive inputs.
 They do not validate the existing Claude submission directory or prove that

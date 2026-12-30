@@ -100,12 +100,31 @@ def validate(manifest, mcp):
     # OpenAI requires a per-server extension that the portable 1.0.0 schema
     # doesn't define. Validate it separately, then check the portable fields.
     server = mcp['mcpServers']['prilog'].copy()
-    oauth = 'https://auth.prilog.ai/api/auth/oauth2/'
-    extensions = server.pop('extensions')
-    assert extensions == {'com.openai': {'auth': {
-        'type': 'oauth', 'authorizationUrl': oauth + 'authorize', 'tokenUrl': oauth + 'token',
-        'registrationUrl': oauth + 'register', 'client': {'mode': 'dcr'},
-    }}}, 'Expected Prilog OAuth with dynamic client registration'
+    # Staging replaces the entire live configuration, including optional settings.
+    # Keep an independent expected value so a partial upload fails before packaging.
+    issuer = 'https://auth.prilog.ai'
+    oauth = issuer + '/api/auth/oauth2/'
+    expected_auth = {
+        'type': 'oauth',
+        'authorizationUrl': oauth + 'authorize',
+        'tokenUrl': oauth + 'token',
+        'client': {'mode': 'cimd'},
+        'baseScopes': [],
+        'scopesSupported': [
+            'prilog:fix', 'prilog:ingest', 'prilog:issues', 'prilog:pr', 'prilog:read', 'prilog:scan',
+        ],
+        'revocationUrl': oauth + 'revoke',
+        'resource': 'https://prilog.ai/api/mcp',
+        'tokenEndpointAuthMethodsSupported': [
+            'client_secret_basic', 'client_secret_post', 'none', 'private_key_jwt',
+        ],
+        'authorizationServerBase': issuer,
+        'authorizationResponseIssParameterSupported': True,
+        'oidcEnabled': False,
+    }
+    extensions = server.pop('extensions', None)
+    if not Draft202012Validator({'const': {'com.openai': {'auth': expected_auth}}}).is_valid(extensions):
+        raise ValueError('Expected the complete Prilog OpenAI CIMD configuration in mcp.json')
     mcp = mcp | {'mcpServers': mcp['mcpServers'] | {'prilog': server}}
     for name, value in [('plugin', manifest), ('mcp', mcp)]:
         schema = load(ROOT / 'plugin-schemas' / f'{name}.schema.json')
