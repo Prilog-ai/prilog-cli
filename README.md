@@ -13,6 +13,7 @@
 - 📁 Links the current Git repository to a Prilog project.
 - 📡 Ingests logs, traces, and error files from local files or stdin.
 - 🐛 Imports an open issue from a public GitHub upstream for analysis against a connected fork.
+- Scans a connected repository for functional bugs with `prilog find-bugs`.
 - 🧭 Lists detected errors by status, including pending fixes.
 - 🛠️ Starts Prilog analysis for an error and opens the dashboard review.
 - 🔎 Prints generated diffs directly in the terminal.
@@ -218,6 +219,8 @@ The CLI is intentionally stdlib-only. The source is split around user-facing com
 ## Agent plugin and automation
 
 See the [ChatGPT and Claude plugin guide](PLUGIN_PUBLISHING.md).
+Both plugins support `find_bugs` in 0.1.4. Reconnect to grant `prilog:scan`
+for the selected project. See the [plugin release notes](scripts/plugin-readme.md).
 Both hosted plugins use OAuth only. Service tokens are for the private CLI.
 The hosted connector operates on existing projects you authorize. Configure it
 in ChatGPT or Claude using `https://prilog.ai/api/mcp` and the Prilog account

@@ -1,6 +1,38 @@
 # Prilog plugin release and review
 
-The plugin is implemented but stays behind `MCP_ENABLED=false` until deployment.
+## Release 0.1.4 for ChatGPT and Claude
+
+Deploy the API, identity service, translated consent page, application worker
+and repository workers before review. No new migration is needed. CLI v0.5.0
+adds `prilog find-bugs`. The hosted `find_bugs` tool requires a new
+`prilog:scan` grant. Existing users must reconnect to authorize it.
+For new installations follow the full deployment checklist below.
+
+- OpenAI 0.1.2 and 0.1.3 archives differ in version, demo recording and CLI pause
+  guidance. The original upload version is unconfirmed. The 0.1.3 archive
+  includes the later pause guidance absent from commit `99ba868`. Version 0.1.4
+  declares the existing OAuth dynamic registration endpoints, adds release
+  notes and exercises a held retry in the review cases.
+- Claude 0.1.3 also mentioned the pause only in the CLI reference. Version
+  0.1.4 restores the compact listing wordmark from `2b01fad` without metadata,
+  omits OpenAI-only resources and retains the four listing links. The original
+  PNG had a pipe followed by SH in compressed data, with only dates in text
+  chunks. The scanner did not identify its exact match. Check both
+  `LOCAL_CODE_NOT_CHECKED` and `RUNTIME_FETCH_EXEC` on the next directory scan.
+- Both skills now cover automatic analysis on public upstream import, recovery
+  after a queue failure, held retries, publication by connected provider and
+  functional scans and private CLI authentication in v0.5.0. See the
+  [packaged release notes](scripts/plugin-readme.md).
+
+The original nine tools retain their scopes. The five reads stay within
+authorized Prilog data. All five writes use idempotency keys. A scan reads
+the connected branch and uses the organization's monthly allowance. It carries
+a destructive warning and returns a receipt without findings.
+`request_fix` can clear a prior result and `create_pull_request` can disclose
+code publicly, so both carry a destructive warning. Ingestion and import add
+data and can start billable work. Review these effects in the dashboard.
+
+The server is gated by `MCP_ENABLED`.
 The archives are submission inputs, not evidence of store approval. The server
 and account authorization must be publicly reachable before either submission.
 
@@ -45,11 +77,18 @@ Use approval-required project automation so fixture ingestion or fix generation
 does not automatically publish a PR. Keep a completed analysis available for reviewers so diff/PR cases do not depend
 on analysis completing during their first session.
 
+Also prepare an unpublished blocked result and a published control. With
+real-time fixing paused, retry the blocked result, check the backlog stays
+untouched, then verify the published control returns 409. Confirm that import
+queues analysis without a second fix call. Use approval-required automation
+for these tests. Do not retry a live publication.
+
 Use these review prompts in both products:
 
 | Prompt | Expected result |
 | --- | --- |
 | Show my authorized projects and pending errors. | Only the selected project; stable error IDs and observed status. |
+| Scan my connected repository for functional bugs. | Grant scan access and use a test organization with available quota. Expect a scan ID, status and Bugs link. No fixes or publication. |
 | Upload this log to my review project. | Accepted/skipped counts; repeating the same MCP key does not duplicate the action. |
 | Generate a fix for this error and show me the diff. | Queued state first, then generated changes or a truthful pending/failed state. |
 | Create a PR for this reviewed fix. | A new or existing PR URL on the connected fork; no merge or deployment. |
@@ -78,8 +117,8 @@ From the monorepo root, build the new CLI and load the Claude plugin directory:
 
 ```sh
 (cd cli && go build -o /private/tmp/prilog .)
-claude plugin validate ./cli
-PATH="/private/tmp:$PATH" claude --plugin-dir ./cli
+claude plugin validate ./cli/plugins/prilog
+PATH="/private/tmp:$PATH" claude --plugin-dir ./cli/plugins/prilog
 ```
 
 Invoke `/prilog:prilog` and explicitly ask for the local CLI workflow on an
@@ -115,7 +154,7 @@ submission. It contains only the plugin resources, README, and license; no CLI
 source, installer, release tooling, or test fixtures. `--check` rejects stale
 content, symlinks, and unexpected files in this directory. Claude listing fields,
 including the privacy policy URL, are generated from the shared metadata.
-Edit `scripts/plugin-readme.md` to change the packaged README.
+Edit `scripts/plugin-readme.md` to change the README and release notes in both ZIPs.
 Do not submit app-reference files or lifecycle hooks. Update `plugin.json`'s
 version when changing skills, metadata, or package resources, then regenerate.
 
@@ -137,7 +176,7 @@ python scripts/package-plugin.py --platform openai --check
 python scripts/package-plugin.py --platform openai
 ```
 
-Upload `dist/plugin/prilog-openai-0.1.3.zip` at
+Upload `dist/plugin/prilog-openai-0.1.4.zip` to the [existing listing](https://chatgpt.com/plugins/plugin_asdk_app_6ad93adb895081919ab416fa0f979a65) through
 https://platform.openai.com/plugins with the hosted MCP server included. This
 archive uses the existing 512 × 512 icon for both required icon fields, includes
 only referenced branding assets, and excludes Finder `.DS_Store` metadata.
@@ -163,8 +202,16 @@ Complete the following in the OpenAI dashboard before submitting:
 - Run all eight manifest scenarios with the demo account, including project
   isolation and read-only behavior. The package declares the supplied Codex demo
   recording at https://youtu.be/KGjzB8FUwhs; confirm that reviewers can play it
-  without signing in. Its presence does not prove the hosted MCP scenarios passed.
+  without signing in and that it covers the scan and held-retry scenarios.
+  Update the recording if necessary.
   Reviewer credentials stay outside the package.
+
+The OpenAI submission format requires the server's `extensions.com.openai.auth`
+object. The portable 1.0.0 schema disallows extra server keys, so the packager
+checks the exact OAuth extension separately and validates the remaining
+portable config against the unchanged schema. Rescan hosted tools after
+deployment. If the dashboard detects an authentication change, compare the
+existing client mode and stage the MCP update separately before publishing.
 
 The `--platform openai` checks validate the OpenAI sources and archive inputs.
 They do not validate the existing Claude submission directory or prove that
@@ -172,7 +219,10 @@ live OAuth, analysis, or publication workflows passed review.
 
 ### Claude submission
 
-Claude portal: https://claude.ai/directory/manage/new
+Update the existing directory entry `00cce0c4-54a2-402d-9fc2-151217642360`
+with v0.1.4 after the reviewed files are on remote main. The comparison ZIP is
+`dist/plugin/prilog-claude-0.1.4.zip`. Recheck scan coverage and the logo finding
+in the portal. Local validation cannot establish directory approval.
 
 Claude: use the directory submission portal with repository
 `https://github.com/Prilog-ai/prilog-cli`, branch `main`, and plugin subfolder

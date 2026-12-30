@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "prilog",
-  "version": "0.1.3",
-  "description": "Inspect production errors, generate fixes, review diffs, and create pull requests with Prilog.",
+  "version": "0.1.4",
+  "description": "Scan a connected repository for functional bugs, investigate errors, import public GitHub issues, retry held fixes and review pull or merge requests.",
   "author": {
     "name": "Prilog",
     "email": "support@prilog.ai",
@@ -15,14 +15,17 @@
     "observability",
     "errors",
     "fixes",
-    "pull-requests"
+    "pull-requests",
+    "github-issues",
+    "merge-requests",
+    "codebase-scan"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Prilog",
-        "shortDescription": "Production errors to fixes",
-        "longDescription": "Connect existing Prilog projects, investigate errors, upload supplied logs, import public GitHub issues, generate fixes, review diffs, and create pull requests when requested. Access stays within the organization and projects you authorize.",
+        "shortDescription": "Find bugs and review fixes",
+        "longDescription": "Start a functional bug and reliability scan of a connected repository and get a link to the Bugs dashboard. A new scan uses the organization’s monthly allowance. Investigate errors and upload supplied logs in authorized Prilog projects. Import an open public GitHub issue for a connected fork or request a fix for one error. Both queue analysis even when real-time fixing is paused. Analysis can use plan allowance and trigger configured publication. Retry eligible unpublished fixes, review diffs and open GitHub or Bitbucket Cloud pull requests or GitLab.com merge requests.",
         "developerName": "Prilog",
         "category": "Developer Tools",
         "capabilities": [
@@ -34,8 +37,8 @@
         "privacyPolicyURL": "https://prilog.ai/privacy-policy/",
         "termsOfServiceURL": "https://prilog.ai/terms-of-service/",
         "defaultPrompt": [
-          "Show pending errors in my Prilog project.",
-          "Generate a fix for this error and show me the diff.",
+          "Scan my connected repository for functional bugs.",
+          "Retry this held fix and show me the new diff.",
           "Create a pull request for the fix I reviewed."
         ],
         "brandColor": "#014751",
@@ -53,10 +56,10 @@
               "expected_behavior": "Return only consented projects and report the selected project's identity and observed error/fix counts."
             },
             {
-              "description": "Investigate project errors",
-              "prompt": "Using the hosted Prilog connector, show pending errors in my authorized review project.",
-              "tools_triggered": "list_projects, list_errors",
-              "expected_behavior": "Return only authorized project errors and observed states."
+              "description": "Scan the connected review repository",
+              "prompt": "Using the hosted Prilog connector, start a functional bug scan of my review repository. I understand this uses our monthly scan allowance.",
+              "tools_triggered": "list_projects, find_bugs",
+              "expected_behavior": "Use an authorized project with scan permission and a unique key. Resolve multiple repositories with the user. Return the new or existing scan ID, status and Bugs link. Report quota limits accurately. Do not request fixes."
             },
             {
               "description": "Upload a supplied sample log",
@@ -65,23 +68,23 @@
               "expected_behavior": "Use the selected authorized project and a unique idempotency key, upload only the supplied text, and report the API's accepted or skipped counts without claiming a fix has completed."
             },
             {
-              "description": "Generate and review a fix",
-              "prompt": "Using the hosted Prilog connector, generate a fix for this review-project error and show me the diff.",
-              "tools_triggered": "request_fix, get_error, get_diff",
-              "expected_behavior": "Queue analysis, report its state, and show generated changes when available."
+              "description": "Retry an unpublished fix while real-time fixing is paused",
+              "prompt": "Using the hosted Prilog connector, retry this blocked, unpublished fix in my paused review project and show me the new diff.",
+              "tools_triggered": "get_error, request_fix, get_diff",
+              "expected_behavior": "Check the selected error, request one retry and report the queued state. Leave real-time fixing and the backlog unchanged. Check the new run before showing its diff. Report a conflict if already published."
             },
             {
               "description": "Publish a reviewed fix",
               "prompt": "Using the hosted Prilog connector, create a pull request for this reviewed fix in the review repository.",
-              "tools_triggered": "get_diff, create_pull_request",
-              "expected_behavior": "Use the authorized project and return the created or existing PR URL."
+              "tools_triggered": "get_error, get_diff, create_pull_request",
+              "expected_behavior": "Check the current completed fix and review its diff. Only on the requested publication, return the created or existing pull or merge request URL."
             }
           ],
           "negative": [
             {
               "description": "Do not publish during investigation",
               "prompt": "Using the hosted Prilog connector, explain this error without making changes.",
-              "expected_behavior": "Use read-only tools to explain the error; do not ingest logs, request a fix, or publish a pull request."
+              "expected_behavior": "Use read-only tools. Do not start a scan, ingest logs, request a fix or publish changes."
             },
             {
               "description": "Reject unauthorized project access",
@@ -97,7 +100,7 @@
         }
       },
       "publication": {
-        "release_notes": "Initial OpenAI directory package with the shared Prilog skill, OAuth-authenticated hosted MCP connector, square listing icon, and five positive plus three negative review scenarios."
+        "release_notes": "0.1.4 adds find_bugs for connected repositories and covers prilog find-bugs in CLI v0.5.0. Reconnect to grant prilog:scan. A new scan uses the organization’s monthly allowance and returns a Bugs link. Public upstream issue imports and targeted fixes queue analysis even during a pause. Retry eligible unpublished results and review changes before opening a pull or merge request."
       }
     }
   }

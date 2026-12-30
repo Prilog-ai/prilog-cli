@@ -1,23 +1,41 @@
-# Prilog plugin
+# Prilog for ChatGPT and Claude
 
-Inspect production errors, request fixes, review diffs, and create pull requests
-in the Prilog projects you authorize.
+Investigate errors in an existing Prilog project, review generated changes and
+request publication. Start with “Show pending errors in my Prilog project.”
 
-The hosted MCP server is `https://prilog.ai/api/mcp`. Connect through Prilog's
-OAuth consent flow and select the organization, projects, and permissions to
-share. Revoke access in Prilog Settings → Account → Connected apps.
+Connect to `https://prilog.ai/api/mcp` through Prilog OAuth. Select the
+organization and projects to share and review the requested permissions.
+Revoke access under Prilog Settings → Account → Connected apps. Never paste
+tokens or credentials into chat. Only upload redacted log text intended for
+the selected project. Project automation applies to uploaded logs.
 
-In environments with command execution, the shared skill uses the separately
-installed Prilog CLI. See [CLI installation and usage](https://github.com/Prilog-ai/prilog-cli).
-The CLI manages its own browser login; the skill does not read credential files.
+## Release notes for 0.1.4
 
-This generated directory contains only the plugin manifest, hosted MCP
-configuration, shared skill, static branding images, this README, and license.
-The images are listing assets, not executable programs. CLI implementation,
-installers, release tooling, and test fixtures remain outside this directory.
-Maintain the shared sources in the repository root and regenerate with
-`python scripts/package-plugin.py`.
+- Ask “Scan my connected repository for functional bugs.” The hosted
+  `find_bugs` tool needs `prilog:scan`. Reconnect to grant it. A new scan
+  uses the organization's one scan per month. Active scans are reused.
+  Choose the repository if prompted. Follow the returned Bugs link for results.
+  Scanning does not request fixes or publish changes.
+- In [CLI v0.5.0](https://github.com/Prilog-ai/prilog-cli/releases/tag/v0.5.0),
+  run `prilog find-bugs` for the selected project. Use `--connection-id` to
+  choose among connected repositories.
+- Importing an open public GitHub issue from the upstream of a connected fork
+  immediately queues analysis. Track the returned error instead of requesting
+  another fix. A confirmed queue failure can be resumed by repeating the import.
+- Imports and explicit fixes target one error even when real-time fixing is
+  paused. Automatic analysis and the backlog stay unchanged. Analysis may use
+  plan allowance and trigger publication under existing project settings.
+- Retry eligible unpublished fixes held as blocked, needing human input or
+  awaiting publication review. A retry replaces the result. Published or
+  ineligible completed fixes return a conflict.
+- Review the new diff before requesting a GitHub or Bitbucket Cloud pull request
+  or a GitLab.com merge request. The connected repository determines the provider.
+
+The optional [Prilog CLI](https://github.com/Prilog-ai/prilog-cli#-install)
+handles project setup and GitHub onboarding locally. The CLI reference covers
+operator-managed automation in v0.5.0 with an explicit project ID.
+Hosted plugins use OAuth only. No CLI, installer or hooks are bundled.
 
 [Privacy policy](https://prilog.ai/privacy-policy/) ·
 [Terms of service](https://prilog.ai/terms-of-service/) ·
-[Support](https://prilog.ai)
+[Support](mailto:support@prilog.ai)

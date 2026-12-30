@@ -5,6 +5,7 @@ import json
 import re
 import struct
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,12 +34,27 @@ def encode(value):
     return (json.dumps(value, indent=2) + '\n').encode()
 
 def shared_files():
-    files = {'LICENSE': (ROOT / 'LICENSE').read_bytes()}
-    for directory in ('skills', 'assets'):
-        for path in sorted((ROOT / directory).rglob('*')):
-            if path.is_file() and path.name != '.DS_Store':
-                files[path.relative_to(ROOT).as_posix()] = path.read_bytes()
-    return files
+    paths = ('LICENSE', 'skills/prilog/SKILL.md', 'skills/prilog/references/cli.md',
+             'skills/prilog/references/mcp.md')
+    return {path: (ROOT / path).read_bytes() for path in paths} | {
+        'README.md': (ROOT / 'scripts/plugin-readme.md').read_bytes(),
+    }
+
+def check_listing_png(path):
+    data = path.read_bytes()
+    assert len(data) <= 64 * 1024 and data.startswith(b'\x89PNG\r\n\x1a\n'), path
+    assert not re.search(rb'curl|wget|\|\s*(?:ba)?sh', data, re.I), f'Re-export {path}'
+    offset = 8
+    chunks = []
+    while offset < len(data):
+        size, kind = struct.unpack_from('>I4s', data, offset)
+        end = offset + 8 + size
+        crc, = struct.unpack_from('>I', data, end)
+        assert crc == zlib.crc32(data[offset + 4:end]), path
+        chunks.append(kind)
+        offset = end + 4
+    assert chunks[:1] == [b'IHDR'] and chunks[-1:] == [b'IEND'] and set(chunks[1:-1]) == {b'IDAT'}, \
+        f'{path} must contain only PNG image data without metadata'
 
 def openai_files(manifest, mcp, files):
     interface = manifest['extensions']['com.openai']['interface']
@@ -61,7 +77,8 @@ def openai_files(manifest, mcp, files):
         path.resolve().relative_to(ROOT)
         assert path.is_file(), value
         assets.add(path.relative_to(ROOT).as_posix())
-    package = {path: data for path, data in files.items() if not path.startswith('assets/') or path in assets}
+    agent = 'skills/prilog/agents/openai.yaml'
+    package = files | {agent: (ROOT / agent).read_bytes()}
     for path in assets:
         package[path] = (ROOT / path).read_bytes()
     review = manifest['extensions']['com.openai']['review']['test_cases']
@@ -80,6 +97,16 @@ def check_claude_directory(files):
 
 def validate(manifest, mcp):
     from jsonschema import Draft202012Validator
+    # OpenAI requires a per-server extension that the portable 1.0.0 schema
+    # doesn't define. Validate it separately, then check the portable fields.
+    server = mcp['mcpServers']['prilog'].copy()
+    oauth = 'https://auth.prilog.ai/api/auth/oauth2/'
+    extensions = server.pop('extensions')
+    assert extensions == {'com.openai': {'auth': {
+        'type': 'oauth', 'authorizationUrl': oauth + 'authorize', 'tokenUrl': oauth + 'token',
+        'registrationUrl': oauth + 'register', 'client': {'mode': 'dcr'},
+    }}}, 'Expected Prilog OAuth with dynamic client registration'
+    mcp = mcp | {'mcpServers': mcp['mcpServers'] | {'prilog': server}}
     for name, value in [('plugin', manifest), ('mcp', mcp)]:
         schema = load(ROOT / 'plugin-schemas' / f'{name}.schema.json')
         Draft202012Validator(schema).validate(value)
@@ -89,11 +116,15 @@ def validate(manifest, mcp):
     interface = manifest['extensions']['com.openai']['interface']
     for field, limit in [('displayName', 30), ('shortDescription', 30), ('longDescription', 4000), ('developerName', 80)]:
         assert isinstance(interface.get(field), str) and 0 < len(interface[field]) <= limit, f'{field} must contain 1 to {limit} characters for public submission'
+    for field in ('supportURL', 'privacyPolicyURL', 'termsOfServiceURL'):
+        assert interface[field].startswith('https://'), field
+    assert manifest['version'] in (ROOT / 'scripts/plugin-readme.md').read_text(), 'Update packaged release notes'
     skill = (ROOT / 'skills/prilog/SKILL.md').read_text()
     assert skill.startswith('---\nname: prilog\ndescription: ') and '\n---\n' in skill[4:]
-    for path in ['skills/prilog/references/mcp.md', 'skills/prilog/references/cli.md', 'assets/icon.png', 'assets/logo.png', 'LICENSE']:
-        assert (ROOT / path).is_file(), path
-    # Every packaged path is explicitly allowed, never a working-tree archive.
+    for path in ('assets/icon.png', 'assets/logo.png'):
+        check_listing_png(ROOT / path)
+    for path, content in (shared_files() | {'README (CLI)': (ROOT / 'README.md').read_bytes()}).items():
+        assert not re.search(rb'\b(?:curl|wget)\b[^\n]*\|[^\n]*\b(?:ba)?sh\b', content, re.I), path
     for directory in ('skills', 'assets'):
         for path in (ROOT / directory).rglob('*'):
             if path.is_file():
@@ -120,7 +151,8 @@ def main():
             write_packages(args.output, manifest['version'], packages)
         return
     claude_package = files | {path: encode(value) for path, value in generated.items()}
-    claude_package['README.md'] = (ROOT / 'scripts/plugin-readme.md').read_bytes()
+    icon = generated['.claude-plugin/plugin.json']['icon'].removeprefix('./')
+    claude_package[icon] = (ROOT / icon).read_bytes()
     if args.check:
         for path, content in generated.items():
             assert (ROOT / path).read_bytes() == encode(content), f'Regenerate {path}'
