@@ -26,21 +26,10 @@
 brew install prilog-ai/tap/prilog
 ```
 
-### One-Line Installer
+### Other platforms
 
-macOS and Linux:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Prilog-ai/prilog-cli/main/install.sh | sh
-```
-
-The installer detects your operating system and CPU architecture, downloads the matching release asset, verifies checksums when available, and installs the `prilog` binary into `/usr/local/bin`.
-
-To install somewhere else:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Prilog-ai/prilog-cli/main/install.sh | PRILOG_INSTALL_DIR="$HOME/.local/bin" sh
-```
+See the [official Prilog CLI releases](https://github.com/Prilog-ai/prilog-cli/releases)
+for platform binaries and checksums.
 
 Verify the install:
 
@@ -56,12 +45,14 @@ Authenticate once:
 prilog login
 ```
 
-For a private automated client with an operator-issued service account token,
-set `PRILOG_ACCESS_TOKEN` in the CLI process environment. This skips browser
-login and refresh without replacing your saved login. The environment token
-does not inherit the saved login's default project; use `--project-id` to select
-one explicitly. Service tokens retain the user's workspace permissions and can
-be revoked by an operator. Keep them out of browser apps and distributed clients.
+For private automation, use CLI v0.5.0 or later.
+Have an operator inject `PRILOG_ACCESS_TOKEN` into the CLI process through
+a secret manager. Never paste its value into a prompt, command or plugin.
+Token mode skips browser login and refresh without changing the saved login.
+Always pass `--project-id <uuid>` for project operations. The saved account's
+default project does not apply. Service tokens retain the user's workspace
+permissions and can be revoked by an operator. Keep them out of browser apps
+and distributed clients.
 
 Connect the current repository to a Prilog project:
 
@@ -81,7 +72,8 @@ Ingest a local log, trace, or error file:
 prilog ingest ./logs.log
 ```
 
-Or import a public GitHub issue after connecting your fork of that repository:
+Or import a public GitHub issue after connecting your fork of that repository.
+Import queues analysis, so skip the separate `fix` step for this issue.
 
 ```sh
 prilog issue import https://github.com/medusajs/medusa/issues/16487
@@ -106,16 +98,41 @@ prilog pr <error-id>
 | `prilog create-project <project-name>` | Create a project and select it as the CLI default. |
 | `prilog use-project <project-name\|id>` | Select an existing default project. |
 | `prilog add-repo` | Open Prilog, authorize GitHub, and continue Add service onboarding in the selected project. |
+| `prilog find-bugs [--connection-id <uuid>]` | Start or reuse a functional bug scan for the selected project and print its ID, status and Bugs link. |
 | `prilog status` | Show the active user, organization, project, log totals, and fix totals. |
 | `prilog config` | Show local CLI configuration for the current repository. |
 | `prilog config path` | Print global and repository config file paths. |
 | `prilog ingest [file]` | Upload logs, traces, or errors from a file or stdin. |
-| `prilog issue import <url\|owner/repo#number>` | Import an open public GitHub issue into the active project. The connected code repository must be your fork of that upstream. |
+| `prilog issue import <url\|owner/repo#number>` | Import an open public GitHub issue and immediately queue analysis. The connected code repository must be your fork of that upstream. |
 | `prilog list [filter]` | List recent logs and errors. Filters: `all`, `pending`, `processing`, `completed`, `failed`, `skipped`. Skipped items were stopped before analysis. |
-| `prilog fix <id>` | Queue Prilog analysis for an error. |
+| `prilog fix <id>` | Queue analysis for one error or retry an eligible unpublished result. |
 | `prilog diff <id>` | Print the generated fix diff in the terminal. |
-| `prilog pr <id>` | Create a pull request for the generated fix and print the PR URL. |
+| `prilog pr <id>` | Open or return a GitHub or Bitbucket Cloud pull request or a GitLab.com merge request for the connected repository. |
 | `prilog version` | Print the installed CLI version. |
+
+## Find bugs in a connected repository
+
+```sh
+prilog use-project Payments
+prilog find-bugs
+prilog find-bugs --help
+```
+
+The same service connection and branch used by the Bugs dashboard are scanned
+for functional defects and reliability problems. No local files are uploaded.
+No fixes or pull requests are requested. Write access and billing eligibility
+are required. Starting a new scan uses the organization's one scan per month.
+An active scan returns its existing ID. If several repositories are connected,
+the command lists their IDs without starting a scan. Choose one explicitly.
+
+```sh
+prilog --json --project-id <project-uuid> find-bugs --connection-id <connection-uuid>
+```
+
+Service tokens require the global project flag. JSON returns `scan_id`, `status`,
+`project_id`, `connection_id`, `repository`, `branch`, `review_url` and `reused`.
+Open the link in the same project to track progress. A queued status is not a
+finished report. Check the dashboard before retrying an interrupted request.
 
 ## 🧪 Example Workflow
 
@@ -142,12 +159,26 @@ Use one Prilog project per upstream repository. Fork the upstream into the GitHu
 
 ```sh
 prilog issue import medusajs/medusa#16487
-prilog fix <error-id>
+prilog list completed
+# Once the imported error completes, review its diff before publication.
 prilog diff <error-id>
 prilog pr <error-id>
 ```
 
-The importer rejects closed issues, pull request URLs, unrelated forks, and forks configured on the wrong base branch. `prilog pr` pushes the generated branch to the connected fork and opens a cross-fork pull request against the issue's upstream repository with the connected GitHub user as the PR author.
+Import queues analysis immediately, even if an older CLI suggests running `fix` next. If the server reports a queue failure and asks you to retry, repeat the import to resume. The importer rejects closed issues, pull request URLs, open linked PRs, unrelated forks and forks configured on the wrong base branch. `prilog pr` pushes the generated branch to the connected fork and opens a cross-fork pull request against the issue's upstream repository with the connected GitHub user as the PR author.
+
+### Targeted analysis and retries
+
+`fix` and issue import queue only the requested error even when real-time fixing
+is paused. Neither enables automatic analysis or processes the backlog.
+Accepted jobs can wait through capacity limits, billing constraints or analysis
+backoff. Plan limits and automatic publication settings still apply.
+
+Use `fix` to retry failed or skipped errors, or completed unpublished results
+that were blocked, need human input, or have a matching publication review hold.
+A retry clears the previous result. Wait for the new run to complete before
+reviewing its diff. Published, actively publishing and other ineligible completed
+results return HTTP 409 Conflict.
 
 ## 🔐 Security
 
@@ -186,14 +217,15 @@ The CLI is intentionally stdlib-only. The source is split around user-facing com
 
 ## Agent plugin and automation
 
-The shared Prilog skill and hosted MCP configuration ship in this repository.
+See the [ChatGPT and Claude plugin guide](PLUGIN_PUBLISHING.md).
+Both hosted plugins use OAuth only. Service tokens are for the private CLI.
 The hosted connector operates on existing projects you authorize. Configure it
 in ChatGPT or Claude using `https://prilog.ai/api/mcp` and the Prilog account
 consent flow; revoke access in Prilog Settings → Account → Connected apps.
 
 For local automation, put `--json` and `--project-id <uuid>` before the command.
-`--json` supports status, projects, create-project, use-project, add-repo, list, ingest, issue import, fix, diff, and pr. It returns
-a structured command response without interactive authentication; run `prilog login` first.
+`--json` supports status, projects, create-project, use-project, add-repo, find-bugs, list, ingest, issue import, fix, diff, and pr. It returns
+a structured response without interactive authentication. For browser accounts, run `prilog login` first.
 `PRILOG_CONFIG_DIR` can isolate login configuration in an absolute directory.
 
 Build and validate the release archives in a Python environment with
@@ -207,7 +239,7 @@ python scripts/package-plugin.py --check
 The generator uses root `plugin.json`, `mcp.json`, `skills/`, and `assets/` as
 shared sources. It maintains `.claude-plugin/plugin.json` and `.mcp.json` for
 Claude repository installation and writes both ZIPs under `dist/plugin/`.
-Only plugin resources and the license enter the archives. The plugin has its
+The archives contain only plugin resources and the license. The plugin has its
 own version in `plugin.json`; update it when releasing skill or package changes.
 For Claude directory submission, use repository `Prilog-ai/prilog-cli`, branch
 `main`, and subfolder `plugins/prilog`. This generated folder contains the Claude

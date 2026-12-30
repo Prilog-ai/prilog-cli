@@ -51,6 +51,10 @@ func runWithIO(args []string, stdin io.Reader, stdout io.Writer, openURL browser
 	// Subcommand help must never become a project name or an error ID.
 	for _, arg := range args[1:] {
 		if arg == "--help" || arg == "-h" {
+			if args[0] == "find-bugs" {
+				_, err := fmt.Fprintln(stdout, findBugsHelp)
+				return err
+			}
 			printUsage(stdout)
 			return nil
 		}
@@ -69,9 +73,9 @@ func runWithIO(args []string, stdin io.Reader, stdout io.Writer, openURL browser
 	}
 	if c.jsonOutput {
 		switch args[0] {
-		case "status", "projects", "create-project", "use-project", "add-repo", "list", "ingest", "issue", "fix", "diff", "pr":
+		case "status", "projects", "create-project", "use-project", "add-repo", "find-bugs", "list", "ingest", "issue", "fix", "diff", "pr":
 		default:
-			return errors.New("--json supports status, projects, create-project, use-project, add-repo, list, ingest, issue import, fix, diff, and pr")
+			return errors.New("--json supports status, projects, create-project, use-project, add-repo, find-bugs, list, ingest, issue import, fix, diff, and pr")
 		}
 	}
 	return c.dispatch(args)
@@ -141,6 +145,8 @@ func (c *cli) dispatch(args []string) error {
 			return errors.New("add-repo does not accept arguments")
 		}
 		return c.addRepo()
+	case "find-bugs":
+		return c.findBugs(rest)
 	case "config":
 		return c.config(rest)
 	case "status":
@@ -206,6 +212,7 @@ func printUsage(w io.Writer) {
   prilog create-project <project-name>
   prilog use-project <project-name|id>
   prilog add-repo
+  prilog find-bugs [--connection-id <uuid>]  Start a repository scan
   prilog config
   prilog status
   prilog ingest [file]
